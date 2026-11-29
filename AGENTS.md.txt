@@ -1,7 +1,196 @@
-# دستورالعمل‌های پروژه (AGENTS.md)
-- زبان برنامه‌نویسی: Python
-- فریم‌ورک: FastAPI (یا Django)
-- پایگاه داده: SQLite (برای توسعه)
-- معماری: Modular Monolith
-- قوانین کدنویسی: قبل از هر کد، باید تست نوشته شود (TDD). تمام کدها باید کامنت فارسی داشته باشند.
-- هوش مصنوعی: استفاده از API مدل‌های NVIDIA برای پیشنهاد تخصیص اکیپ‌ها.
+# AGENTS.md
+
+> Read this file before doing anything in this repository.
+> This document is the single source of truth for how software is designed, built,
+> tested, and documented in this project. Any human or AI agent contributing to this
+> repository MUST comply with the rules defined here.
+
+---
+
+## 1. Purpose
+
+This repository hosts RescueSync — a professional, multi-tenant, online incident and rescue team coordination platform (inspired by emergency dispatch systems). The project follows strict software engineering discipline: spec-driven development, TDD, architecture decision records, and living documentation.
+
+Every contribution — human or AI-generated — is expected to be reproducible, auditable, testable, and documented.
+
+---
+
+## 2. Product Scope (High Level)
+
+Initial capabilities (each will become its own SPEC/PLAN feature):
+
+1. User authentication & role management (Commander, Base Manager, Team Leader)
+2. Incident registration (location, required specialty)
+3. Rescue team management (specialties, status: available, on_mission, returning)
+4. Intelligent assignment engine (match incident to nearest team with correct specialty)
+5. Incident lifecycle: pending → assigned → in_progress → resolved
+6. Real-time status updates for teams
+7. Admin dashboard & analytics *(future)*
+
+Non-goals (for now): mobile apps, native desktop, marketplace, payments.
+
+---
+
+## 3. Technology Stack
+
+### Backend
+- Python 3.12+
+- FastAPI (async), Uvicorn
+- SQLAlchemy 2.0 (async) + Alembic for migrations
+- SQLite (for local dev) / PostgreSQL 16 (for production)
+- Pydantic v2 for schemas & settings
+- pytest, pytest-asyncio, httpx.AsyncClient, freezegun
+- ruff, mypy (strict), pre-commit
+
+### Frontend
+- Vue 3 (Composition API, <script setup>)
+- TypeScript (strict)
+- Vite
+- Pinia (state), Vue Router
+- TailwindCSS + shadcn-vue-style primitives
+- zod + vee-validate (forms)
+- Vitest + @vue/test-utils (unit), Playwright (E2E)
+- ESLint + Prettier
+
+### Infra / Ops
+- Docker + docker-compose (local dev)
+- GitHub Actions (CI: lint, type-check, test, build)
+- Conventional Commits
+
+> Every new dependency requires justification in the current feature's PLAN.md
+> under a "Dependencies & Rationale" section.
+
+---
+
+## 4. Repository Layout
+.
+├── AGENTS.md # ← this file
+├── Task-List.md # feature tracker (mandatory)
+├── README.md
+├── docs/
+│ ├── adr/ # Architecture Decision Records
+│ ├── features/ # one folder per feature
+│ │ ├── 001-user-auth/
+│ │ │ ├── SPEC.md
+│ │ │ └── PLAN.md
+│ │ └── 002-incident-registration/
+│ │ ├── SPEC.md
+│ │ └── PLAN.md
+│ └── diagrams/
+├── backend/
+│ ├── app/
+│ │ ├── main.py
+│ │ ├── core/ # config, security, logging
+│ │ ├── api/ # routers (v1)
+│ │ ├── domain/ # entities, value objects, services
+│ │ ├── infrastructure/ # db, external clients
+│ │ └── schemas/ # pydantic I/O models
+│ ├── alembic/
+│ ├── tests/
+│ │ ├── unit/
+│ │ ├── integration/
+│ │ └── e2e/
+│ ├── pyproject.toml
+│ └── Dockerfile
+├── frontend/
+│ ├── src/
+│ │ ├── main.ts
+│ │ ├── app/ # router, layout
+│ │ ├── features/ # feature-sliced modules
+│ │ ├── shared/ # components, composables, utils
+│ │ └── assets/
+│ ├── tests/
+│ │ ├── unit/
+│ │ └── e2e/
+│ ├── package.json
+│ └── vite.config.ts
+└── .github/workflows/
+
+---
+
+## 5. Documentation is Non-Negotiable
+
+### 5.1 Every feature MUST have a SPEC.md and a PLAN.md
+Located at docs/features/<NNN-feature-slug>/.
+
+- **SPEC.md (What & Why):** user stories, acceptance criteria, edge cases, API contract, data model, UI/UX flows, non-functional requirements, out-of-scope.
+- **PLAN.md (How & When):** technical approach, task breakdown with checkboxes, TDD test list (Red first), dependencies & rationale, risks, rollback plan.
+
+> **No production code may be written for a feature before its SPEC.md and PLAN.md exist and are reviewed/approved.**
+### 5.2 Every architectural decision MUST have an ADR
+Located at docs/adr/NNNN-kebab-title.md, following the Michael Nygard format.
+Never modify a past ADR — write a new one that supersedes it.
+
+### 5.3 Task-List.md is the single source of truth for status
+Every feature has an entry with links to its SPEC, PLAN, ADRs, and status.
+Update it on the same commit that changes state (started, blocked, done).
+
+---
+
+## 6. Development Workflow (Strict Order)
+
+For each new feature, follow these steps in order:
+
+1. Register the feature in Task-List.md (status: Backlog).
+2. Write docs/features/NNN-slug/SPEC.md.
+3. Review the SPEC.
+4. Write docs/features/NNN-slug/PLAN.md (task breakdown + TDD test list).
+5. Create ADR(s) for any architectural decision.
+6. Create a branch: feature/NNN-slug.
+7. Implement with TDD (see §7).
+8. Update Task-List.md → In Review, then Done after merge.
+9. Update affected docs.
+
+---
+
+## 7. Test-Driven Development (Non-Negotiable)
+
+Cycle: Red → Green → Refactor. No production code is merged without a test that failed first and then passed.
+
+- Coverage target: ≥ 85% for backend, ≥ 80% for frontend.
+- Test Pyramid: Unit, Integration, Contract, E2E (Playwright).
+- Test Naming: Backend: test_<unit>_<scenario>_<expected>().
+
+---
+
+## 8. Coding Standards
+
+### 8.1 Backend (Python / FastAPI)
+- Async everywhere; never call blocking I/O in async paths.
+- No business logic in routers — routers call domain/services.
+- Pydantic schemas for all I/O; never expose ORM models directly.
+- Explicit return types; mypy --strict must pass.
+- Error handling: standard error envelope.
+- Logging: structlog JSON in prod. Never log secrets/PII.
+- SQLAlchemy: models in infrastructure/db/models/.
+
+### 8.2 Frontend (Vue 3 + TS)
+- <script setup lang="ts"> only. No Options API.
+- Components are presentational or feature-scoped.
+- State: Pinia per-feature store.
+- API calls centralized in src/shared/api/http.ts.
+- Styling: TailwindCSS utility-first.
+- Accessibility: WCAG 2.1 AA minimum.
+
+---
+
+## 9. Git & Branching
+
+- Branches: main, feature/<NNN>-<slug>, fix/<short-slug>, docs/<short-slug>.
+- Commits: Conventional Commits (feat:, fix:, docs:, test:).
+- PRs: CI must be green. Squash-merge into main.
+
+---
+
+## 10. API Design Guidelines
+
+- **REST, JSON, /api/v1** prefixResource-oriented URLs:s:** /users, /incidents, /teamsIdempotency:y:** POST endpoints accept Idempotency-Key headerError envelope (mandatory):):**
+  `json
+  {
+    "error": {
+      "code": "RESOURCE_NOT_FOUND",
+      "message": "Incident not found",
+      "details": { "id": "..." },
+      "request_id": "..."
+    }
+  }
